@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="zh-TW" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>可愛成語閃卡</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+    
+    .card-container {
+      perspective: 1000px;
+    }
+    
+    .card-inner {
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+    
+    .card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+    
+    .card-front, .card-back {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    
+    .card-back {
+      transform: rotateY(180deg);
+    }
+    
+    .bounce {
+      animation: bounce 0.5s ease;
+    }
+    
+    @keyframes bounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    .sparkle {
+      animation: sparkle 1.5s ease-in-out infinite;
+    }
+    
+    @keyframes sparkle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .float {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #fff5f5 0%, #fef3c7 50%, #f0fdf4 100%);"><!-- 主頁面 -->
+   <div id="main-view" class="min-h-full p-4 md:p-8"><!-- 標題區 -->
+    <div class="text-center mb-6">
+     <div class="inline-flex items-center gap-2 mb-2"><span class="text-3xl float">🌸</span>
+      <h1 id="app-title" class="text-2xl md:text-3xl font-bold" style="color: #e11d48;">可愛成語閃卡</h1><span class="text-3xl float" style="animation-delay: 0.5s;">🌸</span>
+     </div>
+     <p id="encouragement" class="text-sm" style="color: #f472b6;">點擊卡片翻轉，學習有趣的成語吧！✨</p>
+    </div><!-- 進度條 -->
+    <div class="max-w-md mx-auto mb-6">
+     <div class="flex items-center justify-between mb-2"><span class="text-sm font-medium" style="color: #e11d48;">學習進度</span> <span id="progress-text" class="text-sm font-medium" style="color: #e11d48;">0 / 0</span>
+     </div>
+     <div class="h-4 rounded-full overflow-hidden" style="background-color: #fecdd3;">
+      <div id="progress-bar" class="h-full rounded-full transition-all duration-500" style="background-color: #e11d48; width: 0%;"></div>
+     </div>
+    </div><!-- 閃卡區域 -->
+    <div id="flashcard-area" class="max-w-lg mx-auto mb-6"><!-- 空狀態 -->
+     <div id="empty-state" class="text-center py-12 rounded-3xl" style="background-color: #ffffff;">
+      <div class="text-6xl mb-4">
+       📚
+      </div>
+      <p class="text-lg font-medium mb-2" style="color: #e11d48;">還沒有成語卡片喔！</p>
+      <p class="text-sm mb-4" style="color: #f472b6;">點擊下方按鈕新增你的第一張閃卡</p>
+     </div><!-- 閃卡 -->
+     <div id="flashcard-container" class="card-container hidden">
+      <div id="card-inner" class="card-inner cursor-pointer"><!-- 正面 - 成語 -->
+       <div class="card-front absolute inset-0 rounded-3xl p-6 flex flex-col items-center justify-center shadow-lg" style="background-color: #ffffff; border: 3px solid #fecdd3;">
+        <div class="absolute top-4 right-4 text-2xl sparkle">
+         ⭐
+        </div>
+        <div class="absolute top-4 left-4 text-2xl sparkle" style="animation-delay: 0.3s;">
+         ✨
+        </div>
+        <div id="card-idiom" class="text-4xl md:text-5xl font-bold mb-4" style="color: #e11d48;"></div>
+        <div class="text-sm" style="color: #f472b6;">
+         👆 點我翻面看解釋
+        </div>
+       </div><!-- 背面 - 解釋 -->
+       <div class="card-back absolute inset-0 rounded-3xl p-6 flex flex-col items-center justify-center shadow-lg" style="background-color: #fef3c7; border: 3px solid #fcd34d;">
+        <div class="absolute top-4 right-4 text-2xl">
+         💡
+        </div>
+        <div id="card-meaning" class="text-lg md:text-xl font-medium text-center mb-4" style="color: #92400e;"></div>
+        <div class="w-full h-px mb-4" style="background-color: #fcd34d;"></div>
+        <div class="text-sm text-center" style="color: #b45309;"><span class="font-medium">例句：</span> <span id="card-example"></span>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- 導航按鈕 -->
+    <div id="nav-buttons" class="flex justify-center gap-4 mb-6 hidden"><button id="prev-btn" class="w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-md transition-all hover:scale-110 active:scale-95" style="background-color: #ffffff; color: #e11d48; border: 2px solid #fecdd3;"> ◀ </button> <button id="learned-btn" class="px-6 py-3 rounded-full font-medium shadow-md transition-all hover:scale-105 active:scale-95" style="background-color: #ffffff; color: #22c55e; border: 2px solid #bbf7d0;"> ✓ 已學會 </button> <button id="next-btn" class="w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-md transition-all hover:scale-110 active:scale-95" style="background-color: #ffffff; color: #e11d48; border: 2px solid #fecdd3;"> ▶ </button>
+    </div><!-- 卡片指示器 -->
+    <div id="card-indicator" class="text-center mb-6 hidden"><span class="text-sm font-medium" style="color: #f472b6;">第 <span id="current-index">1</span> / <span id="total-cards">0</span> 張</span>
+    </div><!-- 操作按鈕 -->
+    <div class="flex flex-wrap justify-center gap-3 mb-6"><button id="add-btn" class="px-5 py-2.5 rounded-full font-medium shadow-md transition-all hover:scale-105 active:scale-95" style="background-color: #e11d48; color: #ffffff;"> ➕ 新增成語 </button> <button id="reset-btn" class="px-5 py-2.5 rounded-full font-medium shadow-md transition-all hover:scale-105 active:scale-95 hidden" style="background-color: #ffffff; color: #e11d48; border: 2px solid #fecdd3;"> 🔄 重新學習 </button>
+    </div><!-- 成語列表 -->
+    <div id="idiom-list-section" class="max-w-2xl mx-auto hidden">
+     <h2 class="text-lg font-bold mb-3 text-center" style="color: #e11d48;">📖 我的成語庫</h2>
+     <div id="idiom-list" class="grid gap-2"></div>
+    </div>
+   </div><!-- 新增/編輯表單 Modal -->
+   <div id="form-modal" class="fixed inset-0 flex items-center justify-center p-4 hidden" style="background-color: rgba(0,0,0,0.5); z-index: 50;">
+    <div class="w-full max-w-md rounded-3xl p-6 shadow-xl" style="background-color: #ffffff;">
+     <h2 id="form-title" class="text-xl font-bold mb-4 text-center" style="color: #e11d48;">➕ 新增成語</h2>
+     <form id="idiom-form" class="space-y-4">
+      <div><label for="idiom-input" class="block text-sm font-medium mb-1" style="color: #e11d48;">成語</label> <input type="text" id="idiom-input" placeholder="例：一石二鳥" class="w-full px-4 py-2 rounded-xl text-base outline-none transition-all" style="background-color: #fef2f2; border: 2px solid #fecdd3; color: #1f2937;" required>
+      </div>
+      <div><label for="meaning-input" class="block text-sm font-medium mb-1" style="color: #e11d48;">解釋</label> <input type="text" id="meaning-input" placeholder="例：做一件事同時得到兩種好處" class="w-full px-4 py-2 rounded-xl text-base outline-none transition-all" style="background-color: #fef2f2; border: 2px solid #fecdd3; color: #1f2937;" required>
+      </div>
+      <div><label for="example-input" class="block text-sm font-medium mb-1" style="color: #e11d48;">例句</label> <input type="text" id="example-input" placeholder="例：這個方案可以一石二鳥" class="w-full px-4 py-2 rounded-xl text-base outline-none transition-all" style="background-color: #fef2f2; border: 2px solid #fecdd3; color: #1f2937;" required>
+      </div>
+      <div class="flex gap-3 pt-2"><button type="button" id="cancel-btn" class="flex-1 py-2.5 rounded-xl font-medium transition-all hover:scale-105" style="background-color: #f3f4f6; color: #6b7280;"> 取消 </button> <button type="submit" id="submit-btn" class="flex-1 py-2.5 rounded-xl font-medium transition-all hover:scale-105" style="background-color: #e11d48; color: #ffffff;"> 儲存 </button>
+      </div>
+     </form>
+    </div>
+   </div><!-- 刪除確認 Modal -->
+   <div id="delete-modal" class="fixed inset-0 flex items-center justify-center p-4 hidden" style="background-color: rgba(0,0,0,0.5); z-index: 50;">
+    <div class="w-full max-w-sm rounded-3xl p-6 shadow-xl text-center" style="background-color: #ffffff;">
+     <div class="text-5xl mb-4">
+      🗑️
+     </div>
+     <h2 class="text-lg font-bold mb-2" style="color: #e11d48;">確定要刪除嗎？</h2>
+     <p id="delete-idiom-name" class="text-sm mb-4" style="color: #f472b6;"></p>
+     <div class="flex gap-3"><button id="delete-cancel-btn" class="flex-1 py-2.5 rounded-xl font-medium transition-all hover:scale-105" style="background-color: #f3f4f6; color: #6b7280;"> 取消 </button> <button id="delete-confirm-btn" class="flex-1 py-2.5 rounded-xl font-medium transition-all hover:scale-105" style="background-color: #ef4444; color: #ffffff;"> 刪除 </button>
+     </div>
+    </div>
+   </div><!-- Loading Overlay -->
+   <div id="loading-overlay" class="fixed inset-0 flex items-center justify-center hidden" style="background-color: rgba(255,255,255,0.8); z-index: 100;">
+    <div class="text-center">
+     <div class="text-5xl mb-2 float">
+      🌸
+     </div>
+     <p class="font-medium" style="color: #e11d48;">載入中...</p>
+    </div>
+   </div><!-- Toast -->
+   <div id="toast" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-full shadow-lg transition-all duration-300 opacity-0 translate-y-4" style="background-color: #e11d48; color: #ffffff; z-index: 100;"><span id="toast-message"></span>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      app_title: '可愛成語閃卡',
+      encouragement_text: '點擊卡片翻轉，學習有趣的成語吧！✨',
+      background_color: '#fff5f5',
+      surface_color: '#ffffff',
+      text_color: '#1f2937',
+      primary_action_color: '#e11d48',
+      secondary_action_color: '#f472b6'
+    };
+    
+    // Application state
+    let idioms = [];
+    let currentIndex = 0;
+    let isFlipped = false;
+    let editingIdiom = null;
+    let deletingIdiom = null;
+    
+    // DOM Elements
+    const elements = {
+      appTitle: document.getElementById('app-title'),
+      encouragement: document.getElementById('encouragement'),
+      progressText: document.getElementById('progress-text'),
+      progressBar: document.getElementById('progress-bar'),
+      emptyState: document.getElementById('empty-state'),
+      flashcardContainer: document.getElementById('flashcard-container'),
+      cardInner: document.getElementById('card-inner'),
+      cardIdiom: document.getElementById('card-idiom'),
+      cardMeaning: document.getElementById('card-meaning'),
+      cardExample: document.getElementById('card-example'),
+      navButtons: document.getElementById('nav-buttons'),
+      prevBtn: document.getElementById('prev-btn'),
+      nextBtn: document.getElementById('next-btn'),
+      learnedBtn: document.getElementById('learned-btn'),
+      cardIndicator: document.getElementById('card-indicator'),
+      currentIndexEl: document.getElementById('current-index'),
+      totalCards: document.getElementById('total-cards'),
+      addBtn: document.getElementById('add-btn'),
+      resetBtn: document.getElementById('reset-btn'),
+      idiomListSection: document.getElementById('idiom-list-section'),
+      idiomList: document.getElementById('idiom-list'),
+      formModal: document.getElementById('form-modal'),
+      formTitle: document.getElementById('form-title'),
+      idiomForm: document.getElementById('idiom-form'),
+      idiomInput: document.getElementById('idiom-input'),
+      meaningInput: document.getElementById('meaning-input'),
+      exampleInput: document.getElementById('example-input'),
+      cancelBtn: document.getElementById('cancel-btn'),
+      submitBtn: document.getElementById('submit-btn'),
+      deleteModal: document.getElementById('delete-modal'),
+      deleteIdiomName: document.getElementById('delete-idiom-name'),
+      deleteCancelBtn: document.getElementById('delete-cancel-btn'),
+      deleteConfirmBtn: document.getElementById('delete-confirm-btn'),
+      loadingOverlay: document.getElementById('loading-overlay'),
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toast-message')
+    };
+    
+    // Show toast message
+    function showToast(message) {
+      elements.toastMessage.textContent = message;
+      elements.toast.classList.remove('opacity-0', 'translate-y-4');
+      setTimeout(() => {
+        elements.toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2000);
+    }
+    
+    // Show/hide loading
+    function setLoading(loading) {
+      elements.loadingOverlay.classList.toggle('hidden', !loading);
+    }
+    
+    // Update progress display
+    function updateProgress() {
+      const learned = idioms.filter(i => i.learned).length;
+      const total = idioms.length;
+      elements.progressText.textContent = `${learned} / ${total}`;
+      elements.progressBar.style.width = total > 0 ? `${(learned / total) * 100}%` : '0%';
+    }
+    
+    // Update current card display
+    function updateCard() {
+      if (idioms.length === 0) {
+        elements.emptyState.classList.remove('hidden');
+        elements.flashcardContainer.classList.add('hidden');
+        elements.navButtons.classList.add('hidden');
+        elements.cardIndicator.classList.add('hidden');
+        elements.resetBtn.classList.add('hidden');
+        return;
+      }
+      
+      elements.emptyState.classList.add('hidden');
+      elements.flashcardContainer.classList.remove('hidden');
+      elements.navButtons.classList.remove('hidden');
+      elements.cardIndicator.classList.remove('hidden');
+      elements.resetBtn.classList.remove('hidden');
+      
+      const currentIdiom = idioms[currentIndex];
+      elements.cardIdiom.textContent = currentIdiom.idiom;
+      elements.cardMeaning.textContent = currentIdiom.meaning;
+      elements.cardExample.textContent = currentIdiom.example;
+      
+      elements.currentIndexEl.textContent = currentIndex + 1;
+      elements.totalCards.textContent = idioms.length;
+      
+      // Update learned button
+      if (currentIdiom.learned) {
+        elements.learnedBtn.textContent = '✓ 已學會';
+        elements.learnedBtn.style.color = '#22c55e';
+        elements.learnedBtn.style.borderColor = '#bbf7d0';
+      } else {
+        elements.learnedBtn.textContent = '☐ 標記學會';
+        elements.learnedBtn.style.color = '#9ca3af';
+        elements.learnedBtn.style.borderColor = '#e5e7eb';
+      }
+      
+      // Reset flip state
+      isFlipped = false;
+      elements.cardInner.classList.remove('flipped');
+    }
+    
+    // Render idiom list
+    function renderIdiomList() {
+      if (idioms.length === 0) {
+        elements.idiomListSection.classList.add('hidden');
+        return;
+      }
+      
+      elements.idiomListSection.classList.remove('hidden');
+      elements.idiomList.innerHTML = '';
+      
+      idioms.forEach((idiom, index) => {
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between p-3 rounded-xl';
+        item.style.backgroundColor = '#ffffff';
+        item.style.border = '2px solid #fecdd3';
+        
+        item.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-lg">${idiom.learned ? '⭐' : '📝'}</span>
+            <div>
+              <div class="font-medium" style="color: #e11d48;">${idiom.idiom}</div>
+              <div class="text-xs" style="color: #f472b6;">${idiom.meaning}</div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button class="edit-btn w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-110" style="background-color: #fef3c7; color: #92400e;" data-index="${index}">✏️</button>
+            <button class="delete-btn w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-110" style="background-color: #fee2e2; color: #ef4444;" data-index="${index}">🗑️</button>
+          </div>
+        `;
+        
+        elements.idiomList.appendChild(item);
+      });
+      
+      // Add edit button listeners
+      document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const index = parseInt(e.currentTarget.dataset.index);
+          openEditForm(idioms[index]);
+        });
+      });
+      
+      // Add delete button listeners
+      document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const index = parseInt(e.currentTarget.dataset.index);
+          openDeleteConfirm(idioms[index]);
+        });
+      });
+    }
+    
+    // Open add form
+    function openAddForm() {
+      editingIdiom = null;
+      elements.formTitle.textContent = '➕ 新增成語';
+      elements.idiomInput.value = '';
+      elements.meaningInput.value = '';
+      elements.exampleInput.value = '';
+      elements.formModal.classList.remove('hidden');
+    }
+    
+    // Open edit form
+    function openEditForm(idiom) {
+      editingIdiom = idiom;
+      elements.formTitle.textContent = '✏️ 編輯成語';
+      elements.idiomInput.value = idiom.idiom;
+      elements.meaningInput.value = idiom.meaning;
+      elements.exampleInput.value = idiom.example;
+      elements.formModal.classList.remove('hidden');
+    }
+    
+    // Close form
+    function closeForm() {
+      elements.formModal.classList.add('hidden');
+      editingIdiom = null;
+    }
+    
+    // Open delete confirm
+    function openDeleteConfirm(idiom) {
+      deletingIdiom = idiom;
+      elements.deleteIdiomName.textContent = `「${idiom.idiom}」`;
+      elements.deleteModal.classList.remove('hidden');
+    }
+    
+    // Close delete confirm
+    function closeDeleteConfirm() {
+      elements.deleteModal.classList.add('hidden');
+      deletingIdiom = null;
+    }
+    
+    // Data handler for Data SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        idioms = data;
+        
+        // Ensure currentIndex is valid
+        if (currentIndex >= idioms.length) {
+          currentIndex = Math.max(0, idioms.length - 1);
+        }
+        
+        updateProgress();
+        updateCard();
+        renderIdiomList();
+      }
+    };
+    
+    // Handle form submit
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      
+      const idiomText = elements.idiomInput.value.trim();
+      const meaningText = elements.meaningInput.value.trim();
+      const exampleText = elements.exampleInput.value.trim();
+      
+      if (!idiomText || !meaningText || !exampleText) return;
+      
+      setLoading(true);
+      elements.submitBtn.disabled = true;
+      
+      try {
+        if (editingIdiom) {
+          // Update existing
+          const updatedIdiom = {
+            ...editingIdiom,
+            idiom: idiomText,
+            meaning: meaningText,
+            example: exampleText
+          };
+          const result = await window.dataSdk.update(updatedIdiom);
+          if (result.isOk) {
+            showToast('成語已更新！✨');
+            closeForm();
+          } else {
+            showToast('更新失敗，請再試一次');
+          }
+        } else {
+          // Check limit
+          if (idioms.length >= 999) {
+            showToast('已達到上限 999 張卡片');
+            setLoading(false);
+            elements.submitBtn.disabled = false;
+            return;
+          }
+          
+          // Create new
+          const result = await window.dataSdk.create({
+            idiom: idiomText,
+            meaning: meaningText,
+            example: exampleText,
+            learned: false
+          });
+          if (result.isOk) {
+            showToast('成語已新增！🎉');
+            closeForm();
+          } else {
+            showToast('新增失敗，請再試一次');
+          }
+        }
+      } catch (err) {
+        showToast('發生錯誤，請再試一次');
+      }
+      
+      setLoading(false);
+      elements.submitBtn.disabled = false;
+    }
+    
+    // Handle delete confirm
+    async function handleDeleteConfirm() {
+      if (!deletingIdiom) return;
+      
+      setLoading(true);
+      elements.deleteConfirmBtn.disabled = true;
+      
+      try {
+        const result = await window.dataSdk.delete(deletingIdiom);
+        if (result.isOk) {
+          showToast('成語已刪除');
+          closeDeleteConfirm();
+        } else {
+          showToast('刪除失敗，請再試一次');
+        }
+      } catch (err) {
+        showToast('發生錯誤，請再試一次');
+      }
+      
+      setLoading(false);
+      elements.deleteConfirmBtn.disabled = false;
+    }
+    
+    // Toggle learned status
+    async function toggleLearned() {
+      if (idioms.length === 0) return;
+      
+      const currentIdiom = idioms[currentIndex];
+      const updatedIdiom = {
+        ...currentIdiom,
+        learned: !currentIdiom.learned
+      };
+      
+      elements.learnedBtn.disabled = true;
+      
+      const result = await window.dataSdk.update(updatedIdiom);
+      if (result.isOk) {
+        if (updatedIdiom.learned) {
+          showToast('太棒了！已標記學會 ⭐');
+        }
+      }
+      
+      elements.learnedBtn.disabled = false;
+    }
+    
+    // Reset all learned status
+    async function resetAllLearned() {
+      setLoading(true);
+      
+      for (const idiom of idioms) {
+        if (idiom.learned) {
+          await window.dataSdk.update({ ...idiom, learned: false });
+        }
+      }
+      
+      currentIndex = 0;
+      showToast('已重置學習進度 🔄');
+      setLoading(false);
+    }
+    
+    // Navigate cards
+    function goToPrev() {
+      if (idioms.length === 0) return;
+      currentIndex = currentIndex > 0 ? currentIndex - 1 : idioms.length - 1;
+      updateCard();
+    }
+    
+    function goToNext() {
+      if (idioms.length === 0) return;
+      currentIndex = currentIndex < idioms.length - 1 ? currentIndex + 1 : 0;
+      updateCard();
+    }
+    
+    // Flip card
+    function flipCard() {
+      isFlipped = !isFlipped;
+      elements.cardInner.classList.toggle('flipped', isFlipped);
+    }
+    
+    // Config change handler
+    async function onConfigChange(config) {
+      const customFont = config.font_family || defaultConfig.font_family || 'Noto Sans TC';
+      const baseFontStack = 'sans-serif';
+      const fullFontStack = `${customFont}, ${baseFontStack}`;
+      
+      document.body.style.fontFamily = fullFontStack;
+      
+      elements.appTitle.textContent = config.app_title || defaultConfig.app_title;
+      elements.encouragement.textContent = config.encouragement_text || defaultConfig.encouragement_text;
+      
+      // Apply colors
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryColor = config.primary_action_color || defaultConfig.primary_action_color;
+      const secondaryColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      document.getElementById('app').style.background = `linear-gradient(135deg, ${bgColor} 0%, #fef3c7 50%, #f0fdf4 100%)`;
+      
+      elements.appTitle.style.color = primaryColor;
+      elements.encouragement.style.color = secondaryColor;
+      elements.addBtn.style.backgroundColor = primaryColor;
+      
+      // Apply font size
+      const fontSize = config.font_size || 16;
+      elements.appTitle.style.fontSize = `${fontSize * 1.75}px`;
+      elements.encouragement.style.fontSize = `${fontSize * 0.875}px`;
+    }
+    
+    // Map to capabilities
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => { config.background_color = value; window.elementSdk.setConfig({ background_color: value }); }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => { config.surface_color = value; window.elementSdk.setConfig({ surface_color: value }); }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => { config.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+          },
+          {
+            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+            set: (value) => { config.primary_action_color = value; window.elementSdk.setConfig({ primary_action_color: value }); }
+          },
+          {
+            get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+            set: (value) => { config.secondary_action_color = value; window.elementSdk.setConfig({ secondary_action_color: value }); }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => { config.font_family = value; window.elementSdk.setConfig({ font_family: value }); }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size || 16,
+          set: (value) => { config.font_size = value; window.elementSdk.setConfig({ font_size: value }); }
+        }
+      };
+    }
+    
+    // Map to edit panel values
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['app_title', config.app_title || defaultConfig.app_title],
+        ['encouragement_text', config.encouragement_text || defaultConfig.encouragement_text]
+      ]);
+    }
+    
+    // Sample idioms to add on first load
+    const sampleIdioms = [
+      {
+        idiom: '一舉兩得',
+        meaning: '做一件事情，同時獲得兩種好處',
+        example: '參加這次活動既能學習新知識，又能認識新朋友，真是一舉兩得。',
+        learned: false
+      },
+      {
+        idiom: '畫龍點睛',
+        meaning: '比喻在關鍵處加上一筆，使整體更加完美生動',
+        example: '這篇文章最後加上這個結尾，真是畫龍點睛。',
+        learned: false
+      },
+      {
+        idiom: '井底之蛙',
+        meaning: '比喻見識狹窄、眼光短淺的人',
+        example: '不要做井底之蛙，要多出去看看外面的世界。',
+        learned: false
+      },
+      {
+        idiom: '熟能生巧',
+        meaning: '只要多練習，自然就能掌握技巧',
+        example: '學習鋼琴需要不斷練習，熟能生巧。',
+        learned: false
+      },
+      {
+        idiom: '亡羊補牢',
+        meaning: '比喻出了問題後及時補救，還不算太晚',
+        example: '雖然犯了錯，但現在改正還來得及，亡羊補牢，為時未晚。',
+        learned: false
+      },
+      {
+        idiom: '守株待兔',
+        meaning: '比喻不主動努力，只想靠僥倖獲得成功',
+        example: '成功需要努力，不能守株待兔。',
+        learned: false
+      },
+      {
+        idiom: '刻舟求劍',
+        meaning: '比喻拘泥固執，不知變通',
+        example: '時代在變化，我們不能刻舟求劍，要懂得與時俱進。',
+        learned: false
+      },
+      {
+        idiom: '杯弓蛇影',
+        meaning: '比喻疑神疑鬼，自己嚇自己',
+        example: '他總是杯弓蛇影，把小事想得太嚴重。',
+        learned: false
+      },
+      {
+        idiom: '鐵杵磨針',
+        meaning: '比喻只要有恆心，再困難的事也能完成',
+        example: '學習就像鐵杵磨針，持之以恆必能成功。',
+        learned: false
+      },
+      {
+        idiom: '三顧茅廬',
+        meaning: '比喻誠心誠意地邀請或拜訪',
+        example: '為了請他出山，老闆三顧茅廬，誠意十足。',
+        learned: false
+      },
+      {
+        idiom: '對牛彈琴',
+        meaning: '比喻對不懂的人白費口舌',
+        example: '跟他解釋這些道理，簡直是對牛彈琴。',
+        learned: false
+      },
+      {
+        idiom: '狐假虎威',
+        meaning: '比喻依仗別人的權勢來欺壓人',
+        example: '他不過是狐假虎威，別被他嚇到了。',
+        learned: false
+      },
+      {
+        idiom: '掩耳盜鈴',
+        meaning: '比喻自己欺騙自己，明明掩蓋不了還要掩蓋',
+        example: '做錯事卻不承認，這是掩耳盜鈴的行為。',
+        learned: false
+      },
+      {
+        idiom: '打草驚蛇',
+        meaning: '比喻行動不慎，使對方有所警覺',
+        example: '我們要謹慎行動，不要打草驚蛇。',
+        learned: false
+      },
+      {
+        idiom: '雪中送炭',
+        meaning: '比喻在別人急需時給予幫助',
+        example: '在我最困難的時候，他的幫助真是雪中送炭。',
+        learned: false
+      },
+      {
+        idiom: '錦上添花',
+        meaning: '比喻在美好的事物上再增添美好',
+        example: '這個獎項對他來說是錦上添花。',
+        learned: false
+      },
+      {
+        idiom: '水落石出',
+        meaning: '比喻事情真相大白',
+        example: '經過調查，事情終於水落石出了。',
+        learned: false
+      },
+      {
+        idiom: '半途而廢',
+        meaning: '做事沒有恆心，中途放棄',
+        example: '學習不能半途而廢，要堅持到底。',
+        learned: false
+      },
+      {
+        idiom: '鴉雀無聲',
+        meaning: '形容非常安靜，連烏鴉和麻雀的聲音都沒有',
+        example: '老師一走進教室，教室裡立刻鴉雀無聲。',
+        learned: false
+      },
+      {
+        idiom: '胸有成竹',
+        meaning: '比喻做事之前已有充分的準備和把握',
+        example: '看他胸有成竹的樣子，這次比賽一定沒問題。',
+        learned: false
+      }
+    ];
+    
+    // Initialize
+    async function init() {
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities,
+          mapToEditPanelValues
+        });
+      }
+      
+      // Initialize Data SDK
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          showToast('資料載入失敗');
+        } else {
+          // Add sample idioms if database is empty
+          if (idioms.length === 0) {
+            setLoading(true);
+            for (const idiom of sampleIdioms) {
+              await window.dataSdk.create(idiom);
+              // Small delay to avoid overwhelming the system
+              await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            setLoading(false);
+            showToast('已載入 20 個範例成語！🎉');
+          }
+        }
+      }
+      
+      // Set up event listeners
+      elements.cardInner.addEventListener('click', flipCard);
+      elements.prevBtn.addEventListener('click', goToPrev);
+      elements.nextBtn.addEventListener('click', goToNext);
+      elements.learnedBtn.addEventListener('click', toggleLearned);
+      elements.addBtn.addEventListener('click', openAddForm);
+      elements.resetBtn.addEventListener('click', resetAllLearned);
+      elements.cancelBtn.addEventListener('click', closeForm);
+      elements.idiomForm.addEventListener('submit', handleFormSubmit);
+      elements.deleteCancelBtn.addEventListener('click', closeDeleteConfirm);
+      elements.deleteConfirmBtn.addEventListener('click', handleDeleteConfirm);
+      
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (elements.formModal.classList.contains('hidden') && elements.deleteModal.classList.contains('hidden')) {
+          if (e.key === 'ArrowLeft') goToPrev();
+          if (e.key === 'ArrowRight') goToNext();
+          if (e.key === ' ') { e.preventDefault(); flipCard(); }
+        }
+      });
+      
+      // Set card height for flip animation
+      const setCardHeight = () => {
+        const container = elements.flashcardContainer;
+        container.style.height = '280px';
+      };
+      setCardHeight();
+    }
+    
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9bea719183464a88',t:'MTc2ODUzMzI3Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
